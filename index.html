@@ -132,8 +132,43 @@
     .xmas-when { margin: 0 auto 24px; max-width: 34ch; text-wrap: balance; font-family: var(--display); letter-spacing: var(--display-tracking); font-size: clamp(1.2rem, 3.6vw, 1.6rem); line-height: 1.25; color: var(--on-bg); }
     .xmas-when { color: #ffe7a3; }
     .xmas-sub { margin: -14px 0 24px; font-family: 'Inter', system-ui, sans-serif; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--on-bg); }
-    .xmas-art { margin: 32px auto 0; max-width: 560px; }
-    .xmas-art img { display: block; width: 100%; height: auto; border-radius: 14px; }
+    /* Flip card: the artwork on the front, the invitation on the back. Keeps the
+       artwork's 3:2 shape at every width rather than a fixed pixel height. */
+    .xmas-art { --fc-radius: 14px; --fc-glare: .22; --fc-shadow-o: .45;
+                position: relative; display: block; width: min(100%, 560px); margin: 32px auto 0;
+                aspect-ratio: 3 / 2; container-type: inline-size; border-radius: var(--fc-radius); outline: none; cursor: pointer;
+                user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+    .xmas-art[hidden] { display: none; }
+    .flip-card[data-draggable] { cursor: grab; }
+    .flip-card[data-dragging] { cursor: grabbing; }
+    .flip-card:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+    .flip-card__shadow { position: absolute; inset: 12% 9% -5%; border-radius: var(--fc-radius);
+                         background: rgba(0, 0, 0, var(--fc-shadow-o)); filter: blur(22px); pointer-events: none; }
+    .flip-card__rotor { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .flip-card__face { position: absolute; inset: 0; overflow: hidden; border-radius: var(--fc-radius);
+                       backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-card__face img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+    .flip-card__face--back { transform: rotateY(180deg); display: grid; place-items: center; padding: 24px;
+                             background: #0f5c3c; box-shadow: inset 0 0 0 1px rgba(255, 241, 210, .55); }
+    .flip-card__invite { margin: 0; font-family: var(--display); letter-spacing: var(--display-tracking);
+                         font-weight: 500; font-size: clamp(2rem, 9cqw, 4rem); line-height: 1.05; color: #ffe7a3;
+                         text-wrap: balance; }
+    .flip-card__glare { position: absolute; inset: 0; pointer-events: none; opacity: var(--fc-sheen, 0);
+      background: radial-gradient(circle farthest-side at var(--fc-gx, 50%) var(--fc-gy, 50%),
+        rgba(255, 255, 255, var(--fc-glare)) 0%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .76)) 12%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .5)) 26%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .28)) 42%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .12)) 60%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .04)) 78%,
+        rgba(255, 255, 255, 0) 100%); }
+    /* No motion: the faces cross-fade in place instead of turning. */
+    .flip-card[data-fade] .flip-card__rotor { transform: none !important; }
+    .flip-card[data-fade] .flip-card__face { transform: none; opacity: 0; backface-visibility: visible;
+                                             -webkit-backface-visibility: visible; transition: opacity .2s ease; }
+    .flip-card[data-fade="front"] .flip-card__face--front,
+    .flip-card[data-fade="back"] .flip-card__face--back { opacity: 1; }
     .campus-info { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.3; }
     .campus-info strong { font-weight: 600; margin-bottom: 3px; }
     /* Service pills. The darkened backdrop is doing real work: it is what keeps the Christmas Eve
@@ -449,10 +484,21 @@
           <p class="xmas-when">You&rsquo;re Invited! There&rsquo;s a Family Service Near You!</p>
           <p class="xmas-sub">Click below for directions</p>
           <ul class="campuses" id="campuses"></ul>
-          <figure class="xmas-art">
-            <img src="assets/thrill-of-hope.webp" loading="lazy" decoding="async"
-                 alt="A thrill of hope — Christmas at Futures">
-          </figure>
+          <div class="xmas-art flip-card" role="button" tabindex="0" aria-pressed="false" data-axis="y"
+               aria-label="Christmas card. Flip it over.">
+            <span class="flip-card__shadow" aria-hidden="true"></span>
+            <div class="flip-card__rotor">
+              <div class="flip-card__face flip-card__face--front">
+                <img src="assets/thrill-of-hope.webp" loading="lazy" decoding="async"
+                     alt="A thrill of hope — Christmas at Futures">
+                <span class="flip-card__glare" aria-hidden="true"></span>
+              </div>
+              <div class="flip-card__face flip-card__face--back" aria-hidden="true" inert>
+                <p class="flip-card__invite">You&rsquo;re Invited!</p>
+                <span class="flip-card__glare" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1132,6 +1178,168 @@
         artImg.addEventListener('error', hideArt);
         if (artImg.complete && !artImg.naturalWidth) hideArt();
       }
+
+      // Flip card. Click, tap, Enter/Space or drag sideways turns it over; springs
+      // carry the turn, the hover tilt, the lift and the glare, and a fling keeps
+      // its direction. Reduced motion cross-fades the faces instead.
+      (function () {
+        if (!art || !art.classList.contains('flip-card')) return;
+        var rotor = art.querySelector('.flip-card__rotor');
+        var shadow = art.querySelector('.flip-card__shadow');
+        var faces = {
+          front: art.querySelector('.flip-card__face--front'),
+          back: art.querySelector('.flip-card__face--back')
+        };
+        var motionOff = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var SLOP = { fine: 4, coarse: 8 };
+        var TILT = { k: 240, c: 24, m: 0.6 };
+        var LIFT = { k: 320, c: 26, m: 1 };
+        var SPIN = { k: 170, c: 20, m: 1 };
+        var FLING = 0.16, HISTORY_MS = 90, TILT_MAX = 12, HOVER_SCALE = 1.03, PERSPECTIVE = 1100;
+
+        var turn = val(0), tiltX = val(0), tiltY = val(0), lift = val(1), sheen = val(0);
+        var gx = 50, gy = 50, target = 0, shown = false, grip = null, frame = 0, last = 0;
+
+        function val(v) { return { p: v, v: 0, t: v, k: SPIN.k, c: SPIN.c, m: SPIN.m }; }
+        function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+        function snap(deg) { return Math.round(deg / 180) * 180; }
+        function isBack(deg) { return Math.abs(Math.round(deg / 180)) % 2 === 1; }
+        function reduced() { return motionOff.matches; }
+
+        function step(s, dt) {
+          var a = (-s.k * (s.p - s.t) - s.c * s.v) / s.m;
+          s.v += a * dt;
+          s.p += s.v * dt;
+          if (Math.abs(s.p - s.t) < 0.01 && Math.abs(s.v) < 0.05) { s.p = s.t; s.v = 0; return true; }
+          return false;
+        }
+        function paint() {
+          rotor.style.transform = 'perspective(' + PERSPECTIVE + 'px) scale(' + lift.p +
+            ') rotateX(' + tiltX.p + 'deg) rotateY(' + (turn.p + tiltY.p) + 'deg)';
+          rotor.style.setProperty('--fc-gx', gx + '%');
+          rotor.style.setProperty('--fc-gy', gy + '%');
+          rotor.style.setProperty('--fc-sheen', String(sheen.p));
+          if (shadow) {
+            var f = Math.abs(Math.cos(turn.p * Math.PI / 180));
+            shadow.style.transform = 'scaleX(' + (0.08 + 0.92 * f) + ')';
+            shadow.style.opacity = String(0.1 + 0.9 * f * f);
+          }
+        }
+        function tick(now) {
+          var dt = Math.min((now - last) / 1000, 1 / 30);
+          last = now;
+          var done = [turn, tiltX, tiltY, lift, sheen].map(function (s) { return step(s, dt); });
+          paint();
+          frame = (grip || done.indexOf(false) !== -1) ? requestAnimationFrame(tick) : 0;
+        }
+        function run() { if (!frame && !reduced()) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+        function spring(s, cfg) { s.k = cfg.k; s.c = cfg.c; s.m = cfg.m; }
+        spring(tiltX, TILT); spring(tiltY, TILT); spring(lift, LIFT); spring(sheen, LIFT);
+
+        function show(next) {
+          if (next === shown) return;
+          shown = next;
+          art.setAttribute('aria-pressed', String(next));
+          [['front', next], ['back', !next]].forEach(function (pair) {
+            var face = faces[pair[0]];
+            if (!face) return;
+            face.setAttribute('aria-hidden', String(pair[1]));
+            if (pair[1]) face.setAttribute('inert', ''); else face.removeAttribute('inert');
+          });
+          if (reduced()) art.setAttribute('data-fade', next ? 'back' : 'front');
+        }
+        function settle(to, velocity) {
+          target = to;
+          if (reduced()) { turn.p = turn.t = to; turn.v = 0; } else { turn.t = to; turn.v = velocity || 0; run(); }
+          show(isBack(to));
+        }
+        function flip() { var base = snap(turn.p); settle(isBack(base) ? base - 180 : base + 180, 0); }
+        function rest() { tiltX.t = 0; tiltY.t = 0; sheen.t = 0; lift.t = 1; run(); }
+
+        art.addEventListener('pointerdown', function (e) {
+          if (e.button !== 0 || grip) return;
+          try { art.setPointerCapture(e.pointerId); } catch (err) {}
+          grip = {
+            id: e.pointerId, x: e.clientX, y: e.clientY, base: turn.p, moved: false,
+            slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine, hist: []
+          };
+          turn.v = 0;
+          if (!reduced()) { lift.t = HOVER_SCALE; run(); }
+        });
+        art.addEventListener('pointermove', function (e) {
+          if (grip && grip.id === e.pointerId) {
+            var d = e.clientX - grip.x;
+            if (!grip.moved) {
+              if (Math.abs(d) < grip.slop || reduced()) return;
+              grip.moved = true;
+              art.setAttribute('data-dragging', '');
+              tiltX.t = tiltX.p = 0; tiltY.t = tiltY.p = 0; sheen.t = 0;
+            }
+            var deg = grip.base + (d / art.getBoundingClientRect().width) * 180;
+            turn.p = turn.t = deg; turn.v = 0;
+            var now = performance.now();
+            grip.hist.push({ t: now, v: deg });
+            while (grip.hist.length > 2 && now - grip.hist[0].t > HISTORY_MS) grip.hist.shift();
+            paint();
+            return;
+          }
+          if (reduced() || e.pointerType === 'touch') return;
+          var r = art.getBoundingClientRect();
+          var px = clamp((e.clientX - r.left) / r.width, 0, 1);
+          var py = clamp((e.clientY - r.top) / r.height, 0, 1);
+          tiltX.t = (0.5 - py) * 2 * TILT_MAX;
+          tiltY.t = (px - 0.5) * 2 * TILT_MAX;
+          gx = px * 100; gy = py * 100;
+          sheen.t = 1;
+          run();
+        });
+        function release(e, cancelled) {
+          var g = grip;
+          if (!g || g.id !== e.pointerId) return;
+          grip = null;
+          art.removeAttribute('data-dragging');
+          try { if (art.hasPointerCapture(e.pointerId)) art.releasePointerCapture(e.pointerId); } catch (err) {}
+          if (e.pointerType === 'touch' || !art.matches(':hover')) rest();
+          if (!g.moved) {
+            if (!cancelled) flip(); else settle(target, 0);
+            return;
+          }
+          var here = turn.p, velocity = 0;
+          var a = g.hist[0], b = g.hist[g.hist.length - 1];
+          if (!cancelled && a && b && b.t > a.t && performance.now() - b.t < 60)
+            velocity = ((b.v - a.v) / (b.t - a.t)) * 1000;
+          var to = cancelled ? snap(g.base)
+            : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
+          settle(to, velocity);
+        }
+        art.addEventListener('pointerup', function (e) { release(e, false); });
+        art.addEventListener('pointercancel', function (e) { release(e, true); });
+        art.addEventListener('lostpointercapture', function (e) { release(e, true); });
+        art.addEventListener('pointerenter', function (e) {
+          if (!reduced() && e.pointerType !== 'touch') { lift.t = HOVER_SCALE; run(); }
+        });
+        art.addEventListener('pointerleave', function () { if (!grip) rest(); });
+        art.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) flip();
+        });
+        art.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+        function applyMotionMode() {
+          if (reduced()) {
+            if (frame) { cancelAnimationFrame(frame); frame = 0; }
+            art.removeAttribute('data-draggable');
+            art.setAttribute('data-fade', shown ? 'back' : 'front');
+          } else {
+            art.removeAttribute('data-fade');
+            art.setAttribute('data-draggable', '');
+            paint();
+          }
+        }
+        if (motionOff.addEventListener) motionOff.addEventListener('change', applyMotionMode);
+        applyMotionMode();
+      })();
       var ul = document.getElementById('campuses');
       CAMPUSES.forEach(function (c) {
         var li = document.createElement('li');
