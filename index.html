@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#f73b1a">
   <meta name="description" content="Futures Carols 2026 — pick your location and join us for a night of Christmas carols.">
   <link rel="icon" href="assets/carols-logo.webp">
+  <!-- The logo is the first thing on the page: start fetching it before the CSS parses. -->
+  <link rel="preload" as="image" href="assets/carols-logo.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -1101,9 +1103,26 @@
       });
     })();
   </script>
-  <script src="assets/light-rays.js"></script>
   <script>
-    (function () {
+    // Decorations are not worth blocking the page for. Fetch and start each one once
+    // the page has loaded and the browser is idle, so the carols content gets the
+    // network and the main thread first.
+    window.whenIdle = function (src, init) {
+      var go = function () {
+        var s = document.createElement('script');
+        s.src = src; s.async = true; s.onload = init;
+        document.head.appendChild(s);
+      };
+      // The timeout matters: an idle callback with no deadline never runs while the
+      // tab is in the background, so the decorations would never arrive.
+      var queue = function () {
+        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+      };
+      if (document.readyState === 'complete') queue(); else window.addEventListener('load', queue);
+    };
+  </script>
+  <script>
+    whenIdle('assets/light-rays.js', function () {
       if (!window.LightRays) return;
       var box = document.createElement('div');
       box.className = 'light-rays';
@@ -1121,7 +1140,7 @@
         noiseAmount: 0,
         distortion: 0.04
       });
-    })();
+    });
   </script>
   <script>
     (function () {
@@ -1435,9 +1454,8 @@
       document.head.appendChild(s);
     })();
   </script>
-  <script src="assets/particles.js"></script>
   <script>
-    (function () {
+    whenIdle('assets/particles.js', function () {
       if (!window.Particles) return;
       var layer = document.createElement('div');
       layer.className = 'particles-layer';
@@ -1460,12 +1478,12 @@
         driftSpeed: 0.5,
         opacity: 0.85
       });
-    })();
+    });
   </script>
-  <script src="assets/glow-cursor.js"></script>
   <script>
-    (function () {
-      if (!window.GlowCursor || !window.matchMedia('(pointer: fine)').matches) return;
+    // Phones have no fine pointer, so they never download this at all.
+    if (window.matchMedia('(pointer: fine)').matches) whenIdle('assets/glow-cursor.js', function () {
+      if (!window.GlowCursor) return;
       var host = document.createElement('div');
       host.className = 'glow-cursor glow-cursor--page';
       document.body.appendChild(host);
@@ -1478,7 +1496,7 @@
         clickBurst: false,
         theme: 'dark'
       });
-    })();
+    });
   </script>
 
   <script>
@@ -1489,6 +1507,10 @@
       var media = holder && holder.querySelector('.band-video__media');
       if (!media || !media.dataset.src) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      // A second video stream is a luxury. Skip it on metered, slow or data-saving
+      // connections, where the page already has a carols video to fetch.
+      var net = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      if (net && (net.saveData || /^(slow-)?2g$|^3g$/.test(net.effectiveType || ''))) return;
       var start = function () { if (!media.src) media.src = media.dataset.src; };
       if (!('IntersectionObserver' in window)) { start(); return; }
       var io = new IntersectionObserver(function (entries) {
