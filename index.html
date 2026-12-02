@@ -104,13 +104,13 @@
     @media (hover: hover) { .church-link:hover { text-decoration-color: currentColor; } }
     .church-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
     /* Christmas Day church section */
-    /* The band fills the screen: one whole page of green, content centred in it.
-       svh keeps it short enough that mobile browser chrome cannot clip it. */
-    .xmas { text-align: center; padding-top: 72px; padding-bottom: 96px; scroll-margin-top: 0; transition: padding .4s ease;
-            min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
+    .xmas { text-align: center; padding-top: 72px; padding-bottom: 96px; scroll-margin-top: 0; transition: padding .4s ease, min-height .4s ease;
+            display: flex; flex-direction: column; justify-content: center; }
     /* Open, the band is tall enough on its own: give the padding back so the whole
        section still fits on a phone screen in one go. */
-    .xmas.xmas-open { padding-top: 40px; padding-bottom: 72px; }
+    /* Open, the band becomes a whole page of green with the content centred in it.
+       svh keeps it short enough that mobile browser chrome cannot clip it. */
+    .xmas.xmas-open { padding-top: 40px; padding-bottom: 72px; min-height: 100vh; min-height: 100svh; }
     .xmas .section-title { margin-bottom: 8px; }
     .xmas-toggle { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 56px; padding: 14px 20px; font: inherit; font-family: var(--display); letter-spacing: var(--display-tracking); font-size: clamp(1.2rem, 4vw, 1.6rem); text-align: center; color: var(--on-bg); background: rgba(0, 0, 0, .14); border: 1px solid rgba(255, 241, 210, .55); border-radius: 14px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .xmas-toggle[aria-expanded="false"] { animation: xmaspulse 2.6s ease-in-out infinite; }
