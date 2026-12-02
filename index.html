@@ -94,12 +94,38 @@
     /* Last section: its own band, with the spark rising up out of it into the video band above */
     .xmas-band { --band: #1c724c; margin-top: 0; }
     .video-band { padding-block: calc(var(--star) * .36 + 40px); }
-    .video-band::before, .xmas-band::before { content: ''; position: absolute; left: 50%; width: 100vw; transform: translateX(-50%); top: 0; bottom: 0; z-index: -1; background: var(--band); }
+    .video-band::before, .xmas-band::before { content: ''; position: absolute; left: 50%; width: 100vw; transform: translateX(-50%); top: 0; bottom: 0; z-index: -2; background: var(--band); }
     .video-band::after, .xmas-band::after {
-      content: ''; position: absolute; left: 50%; top: 0; z-index: -1; width: var(--star); height: calc(var(--star) * .885); transform: translate(-50%, -36%);
+      content: ''; position: absolute; left: 50%; top: 0; z-index: -2; width: var(--star); height: calc(var(--star) * .885); transform: translate(-50%, -36%);
       background: var(--band);
       -webkit-mask: url(assets/star.webp) center / contain no-repeat; mask: url(assets/star.webp) center / contain no-repeat;
     }
+    /* The band's backdrop: the carols video, heavily blurred, masked to the band's own
+       shape - the full-bleed rectangle plus the star rising out of its top. The solid
+       --band colour sits underneath, so a blocked or failed iframe looks like before. */
+    .band-video { --overhang: calc(var(--star) * .885 * .36);
+      position: absolute; left: 50%; top: calc(var(--overhang) * -1); bottom: 0; width: 100vw;
+      transform: translateX(-50%); z-index: -1; overflow: hidden; container-type: size;
+      -webkit-mask-image: linear-gradient(#000, #000), url(assets/star.webp);
+      mask-image: linear-gradient(#000, #000), url(assets/star.webp);
+      -webkit-mask-size: 100% calc(100% - var(--overhang)), var(--star) calc(var(--star) * .885);
+      mask-size: 100% calc(100% - var(--overhang)), var(--star) calc(var(--star) * .885);
+      -webkit-mask-position: bottom center, top center;
+      mask-position: bottom center, top center;
+      -webkit-mask-repeat: no-repeat, no-repeat;
+      mask-repeat: no-repeat, no-repeat;
+      -webkit-mask-composite: source-over; mask-composite: add; }
+    /* Rendered at a quarter size and scaled back up: the browser blurs a small surface
+       instead of a full-bleed one, for the same look at a fraction of the cost. */
+    .band-video__media { position: absolute; top: 50%; left: 50%; border: 0; pointer-events: none;
+      width: calc(max(100cqw, 100cqh * 16 / 9) / 4);
+      height: calc(max(100cqh, 100cqw * 9 / 16) / 4);
+      transform: translate(-50%, -50%) scale(4.4);
+      filter: blur(11px) saturate(1.35) brightness(.52); opacity: 0; transition: opacity .8s ease; }
+    .band-video__media[src] { opacity: 1; }
+    .band-video::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(120% 80% at 50% 40%, rgba(74, 15, 6, .34), rgba(74, 15, 6, .72)); }
+    @media (prefers-reduced-motion: reduce) { .band-video { display: none; } }
     .church-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: .25em; }
     @media (hover: hover) { .church-link:hover { text-decoration-color: currentColor; } }
     .church-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
@@ -468,6 +494,11 @@
     </section>
 
     <section class="wrap video-band" aria-label="Video">
+      <div class="band-video" aria-hidden="true">
+        <iframe class="band-video__media" title="" tabindex="-1" allow="autoplay"
+                referrerpolicy="strict-origin-when-cross-origin"
+                data-src="https://player.vimeo.com/video/1243151350?h=13631533a7&amp;dnt=1&amp;background=1&amp;autoplay=1&amp;muted=1&amp;loop=1&amp;playsinline=1&amp;autopause=0"></iframe>
+      </div>
       <div class="deco" aria-hidden="true"><img class="star star-e" src="assets/star.webp" alt=""></div>
       <div class="video">
         <iframe src="https://player.vimeo.com/video/1243151350?h=13631533a7&amp;dnt=1&amp;autoplay=1&amp;muted=1&amp;loop=1&amp;playsinline=1" title="Futures Carols 2026" loading="lazy"
@@ -1447,6 +1478,23 @@
         clickBurst: false,
         theme: 'dark'
       });
+    })();
+  </script>
+
+  <script>
+    // Start the blurred band backdrop only when it is worth the bandwidth: motion is
+    // welcome and the band is close to the viewport. A second video stream is not free.
+    (function () {
+      var holder = document.querySelector('.band-video');
+      var media = holder && holder.querySelector('.band-video__media');
+      if (!media || !media.dataset.src) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      var start = function () { if (!media.src) media.src = media.dataset.src; };
+      if (!('IntersectionObserver' in window)) { start(); return; }
+      var io = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) { start(); io.disconnect(); }
+      }, { rootMargin: '400px 0px' });
+      io.observe(holder);
     })();
   </script>
 </body>
