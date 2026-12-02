@@ -104,7 +104,10 @@
     @media (hover: hover) { .church-link:hover { text-decoration-color: currentColor; } }
     .church-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
     /* Christmas Day church section */
-    .xmas { text-align: center; padding-top: 72px; padding-bottom: 96px; scroll-margin-top: 12px; transition: padding .4s ease; }
+    /* The band fills the screen: one whole page of green, content centred in it.
+       svh keeps it short enough that mobile browser chrome cannot clip it. */
+    .xmas { text-align: center; padding-top: 72px; padding-bottom: 96px; scroll-margin-top: 0; transition: padding .4s ease;
+            min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; }
     /* Open, the band is tall enough on its own: give the padding back so the whole
        section still fits on a phone screen in one go. */
     .xmas.xmas-open { padding-top: 40px; padding-bottom: 72px; }
@@ -1095,7 +1098,7 @@
         var r = section.getBoundingClientRect();
         var top = r.top + window.pageYOffset;
         var vh = window.innerHeight || document.documentElement.clientHeight;
-        var y = r.height + 12 <= vh ? top + r.height + 12 - vh : top - 12;
+        var y = r.height + 12 <= vh ? top + r.height + 12 - vh : top;
         window.scrollTo({ top: Math.max(0, Math.round(y)) });
       }
       function openXmasFromHash() {
@@ -1120,6 +1123,15 @@
       }
       openXmasFromHash();
       window.addEventListener('hashchange', openXmasFromHash);
+      // The artwork is hidden until assets/thrill-of-hope.webp exists, so a missing
+      // file shows nothing rather than a broken frame.
+      var art = document.querySelector('.xmas-art');
+      var artImg = art && art.querySelector('img');
+      if (artImg) {
+        var hideArt = function () { art.hidden = true; };
+        artImg.addEventListener('error', hideArt);
+        if (artImg.complete && !artImg.naturalWidth) hideArt();
+      }
       var ul = document.getElementById('campuses');
       CAMPUSES.forEach(function (c) {
         var li = document.createElement('li');
