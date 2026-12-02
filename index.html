@@ -154,20 +154,6 @@
     .flip-card__invite { margin: 0; font-family: var(--display); letter-spacing: var(--display-tracking);
                          font-weight: 500; font-size: clamp(2rem, 9cqw, 4rem); line-height: 1.05; color: #ffe7a3;
                          text-wrap: balance; }
-    /* Nothing about a picture says it turns over, so the card says so itself. */
-    .flip-card__cue { position: absolute; right: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px;
-                      padding: 6px 11px; border-radius: 999px; background: rgba(8, 40, 26, .72);
-                      box-shadow: inset 0 0 0 1px rgba(255, 241, 210, .35); color: #ffe7a3;
-                      font-family: 'Inter', system-ui, sans-serif; font-size: .66rem; letter-spacing: .14em;
-                      text-transform: uppercase; line-height: 1; pointer-events: none;
-                      transition: opacity .3s ease; }
-    .flip-card__cue svg { width: 13px; height: 13px; flex: none; }
-    .flip-card__cue .cue-click { display: none; }
-    @media (hover: hover) and (pointer: fine) {
-      .flip-card__cue .cue-tap { display: none; }
-      .flip-card__cue .cue-click { display: inline; }
-      .flip-card:hover .flip-card__cue { opacity: .75; }
-    }
     .flip-card__glare { position: absolute; inset: 0; pointer-events: none; opacity: var(--fc-sheen, 0);
       background: radial-gradient(circle farthest-side at var(--fc-gx, 50%) var(--fc-gy, 50%),
         rgba(255, 255, 255, var(--fc-glare)) 0%,
@@ -506,12 +492,10 @@
                 <img src="assets/thrill-of-hope.webp" loading="lazy" decoding="async"
                      alt="A thrill of hope — Christmas at Futures">
                 <span class="flip-card__glare" aria-hidden="true"></span>
-                <span class="flip-card__cue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span class="cue-tap">Tap to flip</span><span class="cue-click">Click to flip</span></span>
               </div>
               <div class="flip-card__face flip-card__face--back" aria-hidden="true" inert>
                 <p class="flip-card__invite">You&rsquo;re Invited!</p>
                 <span class="flip-card__glare" aria-hidden="true"></span>
-                <span class="flip-card__cue" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg><span class="cue-tap">Tap to flip</span><span class="cue-click">Click to flip</span></span>
               </div>
             </div>
           </div>
