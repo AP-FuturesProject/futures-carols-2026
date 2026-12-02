@@ -7,6 +7,10 @@
   <meta name="theme-color" content="#f73b1a">
   <meta name="description" content="Futures Carols 2026 — pick your location and join us for a night of Christmas carols.">
   <link rel="icon" href="assets/carols-logo.webp">
+  <!-- Warm up Vimeo's connections while the page loads, so the lazy video player does not
+       start from a cold DNS lookup and TLS handshake when it is finally scrolled to. -->
+  <link rel="preconnect" href="https://player.vimeo.com" crossorigin>
+  <link rel="preconnect" href="https://f.vimeocdn.com" crossorigin>
   <!-- The logo is the first thing on the page: start fetching it before the CSS parses. -->
   <link rel="preload" as="image" href="assets/carols-logo.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1507,11 +1511,18 @@
       var media = holder && holder.querySelector('.band-video__media');
       if (!media || !media.dataset.src) return;
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      // A second video stream is a luxury. Skip it on metered, slow or data-saving
-      // connections, where the page already has a carols video to fetch.
+      // Two Vimeo players competing for a phone's bandwidth is what made the band slow to
+      // arrive. Phones, small screens, metered and slow connections keep the solid --band
+      // colour underneath and load no second video at all.
       var net = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
       if (net && (net.saveData || /^(slow-)?2g$|^3g$/.test(net.effectiveType || ''))) return;
-      var start = function () { if (!media.src) media.src = media.dataset.src; };
+      if (!window.matchMedia('(min-width: 900px) and (pointer: fine)').matches) return;
+      // Wait for idle as well, so it never races the carols video itself for bandwidth.
+      var start = function () {
+        if (media.src) return;
+        var go = function () { media.src = media.dataset.src; };
+        if (document.readyState === 'complete') go(); else window.addEventListener('load', go);
+      };
       if (!('IntersectionObserver' in window)) { start(); return; }
       var io = new IntersectionObserver(function (entries) {
         if (entries.some(function (e) { return e.isIntersecting; })) { start(); io.disconnect(); }
