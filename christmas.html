@@ -67,9 +67,13 @@
     .star-e { width: clamp(56px, 7vw, 100px); right: 3%; top: 58%; transform: rotate(16deg); }
     .star-c { display: block; width: 44px; height: auto; margin: 0 auto 16px; filter: drop-shadow(0 0 10px rgba(255, 214, 120, .35)); }
 
-    .xmas-title { margin: 0 0 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: var(--display); letter-spacing: var(--display-tracking); font-weight: 500; }
-    .xmas-join { font-size: clamp(1.4rem, 4.5vw, 2rem); color: var(--on-bg); white-space: nowrap; }
-    .xmas-logo { width: min(100%, 520px); height: auto; filter: drop-shadow(0 0 14px rgba(255, 250, 120, .25)); }
+    .xmas-title { margin: 0 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--display); letter-spacing: var(--display-tracking); font-weight: 500; }
+    /* line-height 1 matters here: the body's 1.6 was adding ~19px of half-leading under
+       "Join us for", which read as a gap between it and the lockup that no gap value explained. */
+    .xmas-join { font-size: clamp(1.4rem, 4.5vw, 2rem); line-height: 1; color: var(--on-bg); white-space: nowrap; }
+    /* Capped at 730px rather than 520. On a phone the wrap is already the limit, so this
+       only grows the lockup once there is room for it. */
+    .xmas-logo { width: min(100%, 730px); height: auto; filter: drop-shadow(0 0 14px rgba(255, 250, 120, .25)); }
     .xmas-when { margin: 0 auto 24px; max-width: 34ch; text-wrap: balance; font-family: var(--display); letter-spacing: var(--display-tracking); font-size: clamp(1.2rem, 3.6vw, 1.6rem); line-height: 1.25; color: #ffe7a3; }
     .xmas-sub { margin: -14px 0 24px; font-family: 'Inter', system-ui, sans-serif; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--on-bg); }
 
