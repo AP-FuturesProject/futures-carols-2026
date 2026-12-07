@@ -4,10 +4,17 @@
   command = ""
   # Skip the build (and its credits) when a commit only touches files the live site doesn't use,
   # such as README.md or the editable source in src/. Exit code 0 means "skip".
-  ignore = "git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- index.html assets netlify.toml tickets.json"
+  ignore = "git diff --quiet \"$CACHED_COMMIT_REF\" \"$COMMIT_REF\" -- index.html christmas.html campuses.js assets netlify.toml tickets.json"
 
 # Let browsers keep images and scripts for a week so repeat visitors download almost nothing.
 [[headers]]
   for = "/assets/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# /christmas serves christmas.html. Netlify does this for any .html file on its own, but
+# spelling it out means the page keeps working if that default ever changes.
+[[redirects]]
+  from = "/christmas"
+  to = "/christmas.html"
+  status = 200

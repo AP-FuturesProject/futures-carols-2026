@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Christmas at Futures</title>
+  <meta name="theme-color" content="#1c724c">
+  <meta name="description" content="You're invited — there's a Christmas family service near you. Find your Futures Church campus and service time.">
+  <link rel="icon" href="assets/carols-logo.webp">
+  <!-- Link preview, for when the page is shared on Facebook, Instagram, WhatsApp, iMessage,
+       LinkedIn or X. Absolute URLs are required: these scrapers do not resolve relative paths,
+       so if the site ever moves to a custom domain, change all three below.
+       The image itself is built by scripts/make-share-image.mjs. -->
+  <link rel="canonical" href="https://futurescarols.netlify.app/christmas">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Futures Church">
+  <meta property="og:title" content="Christmas at Futures">
+  <meta property="og:description" content="You&#39;re invited — there&#39;s a Christmas family service near you. Find your campus and service time.">
+  <meta property="og:url" content="https://futurescarols.netlify.app/christmas">
+  <meta property="og:image" content="https://futurescarols.netlify.app/assets/christmas-share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Join us for Christmas at Futures. You&#39;re invited — there&#39;s a family service near you.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- The Christmas lockup is the first thing on the page: start fetching it before the CSS parses. -->
+  <link rel="preload" as="image" href="assets/christmas-at-futures.webp">
+  <link rel="preload" as="script" href="campuses.js">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --band: #1c724c;
+      --band-deep: #125336;
+      --on-bg: #fff1d2; /* cream for text and outlines sitting directly on the band */
+      --display: 'Libre Caslon Condensed', Georgia, serif;
+      --display-tracking: -0.04em; /* -40 in design-tool tracking units */
+      --text: #f4efe4;
+      --muted: #ffe3d6;
+    }
+    * { box-sizing: border-box; }
+    html { background: var(--band); }
+    html, body { overflow-x: clip; }
+    body {
+      margin: 0;
+      /* The green band from the carols page, now the whole page: flat at the top, easing darker at the foot. */
+      background: linear-gradient(180deg, var(--band) 0%, var(--band) 55%, var(--band-deep) 100%) no-repeat, var(--band);
+      color: var(--text);
+      font-family: 'Inter', system-ui, sans-serif;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+    .wrap { width: min(960px, 100% - 32px); margin-inline: auto; }
+    h1, h2, h3 { font-family: var(--display); letter-spacing: var(--display-tracking); font-weight: 500; margin: 0; }
+
+    /* The page fills the window, with the content centred in it. svh keeps it short
+       enough that mobile browser chrome cannot clip it. */
+    .xmas { position: relative; isolation: isolate; text-align: center;
+            display: flex; flex-direction: column; justify-content: center;
+            min-height: 100vh; min-height: 100svh; padding: 48px 0 72px; }
+    /* Accent stars in the open space either side of the content, behind it */
+    .deco { position: absolute; top: 0; bottom: 0; left: 50%; width: 100vw; transform: translateX(-50%); pointer-events: none; z-index: -1; }
+    .star { position: absolute; height: auto; pointer-events: none; filter: drop-shadow(0 0 14px rgba(255, 214, 120, .35)); opacity: .5; }
+    .star-d { width: clamp(64px, 9vw, 120px); left: 4%; top: 16%; transform: rotate(-14deg); }
+    .star-e { width: clamp(56px, 7vw, 100px); right: 3%; top: 58%; transform: rotate(16deg); }
+    .star-c { display: block; width: 44px; height: auto; margin: 0 auto 16px; filter: drop-shadow(0 0 10px rgba(255, 214, 120, .35)); }
+
+    .xmas-title { margin: 0 0 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-family: var(--display); letter-spacing: var(--display-tracking); font-weight: 500; }
+    /* line-height 1 matters here: the body's 1.6 was adding ~19px of half-leading under
+       "Join us for", which read as a gap between it and the lockup that no gap value explained. */
+    .xmas-join { font-size: clamp(1.4rem, 4.5vw, 2rem); line-height: 1; color: var(--on-bg); white-space: nowrap; }
+    /* Capped at 730px rather than 520. On a phone the wrap is already the limit, so this
+       only grows the lockup once there is room for it. */
+    .xmas-logo { width: min(100%, 730px); height: auto; filter: drop-shadow(0 0 14px rgba(255, 250, 120, .25)); }
+    .xmas-when { margin: 0 auto 24px; max-width: 34ch; text-wrap: balance; font-family: var(--display); letter-spacing: var(--display-tracking); font-size: clamp(1.2rem, 3.6vw, 1.6rem); line-height: 1.25; color: #ffe7a3; }
+    .xmas-sub { margin: -14px 0 24px; font-family: 'Inter', system-ui, sans-serif; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--on-bg); }
+
+    .campus-info { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.3; }
+    .campus-info strong { font-weight: 600; margin-bottom: 3px; }
+    /* Service pills. The darkened backdrop is doing real work: it is what keeps the Christmas Eve
+       red legible on the green band (4.6:1 — plain red on the green itself only manages 3:1). */
+    .svc { display: inline-flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 12px; border-radius: 14px;
+           background: rgba(0, 0, 0, .3); font-size: .95rem; line-height: 1.3; white-space: nowrap; }
+    .svc .svc-time { font-weight: 600; }
+    .svc-day { color: var(--on-bg); }
+    .svc-eve { color: #ff9d8c; }
+    /* Not yet reported, and we do not know which of the two days it will be — so no date and no day colour. */
+    .svc-tba { color: var(--muted); font-style: italic; background: none; border: 1px dashed rgba(255, 241, 210, .45); padding: 4px 11px; }
+    .campuses { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0; padding: 0; list-style: none; }
+    .campuses li { position: relative; display: flex; border: 1px solid rgba(255, 241, 210, .55); border-radius: 12px; background: rgba(0, 0, 0, .14); text-align: center; font-weight: 500; }
+    .campuses .campus-link { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px 12px; border-radius: 12px; color: inherit; text-decoration: none; min-height: 84px; -webkit-tap-highlight-color: transparent; }
+    @media (hover: hover) { .campuses li:hover { background: rgba(0, 0, 0, .28); } }
+    .campuses .campus-link:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    @media (min-width: 640px) { .campuses { grid-template-columns: repeat(4, 1fr); } }
+    .campuses .ig { position: absolute; top: 6px; right: 6px; display: inline-flex; flex: none; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; color: var(--on-bg); border: 1px solid rgba(255, 241, 210, .55); }
+    @media (hover: hover) { .campuses .ig:hover { background: rgba(255, 241, 210, .2); } }
+    .campuses .ig:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+    /* Flip card: the artwork on the front, the invitation on the back. Keeps the
+       artwork's 3:2 shape at every width rather than a fixed pixel height. */
+    .xmas-art { --fc-radius: 14px; --fc-glare: .22; --fc-shadow-o: .45;
+                position: relative; display: block; width: min(100%, 560px); margin: 40px auto 0;
+                aspect-ratio: 3 / 2; container-type: inline-size; border-radius: var(--fc-radius); outline: none; cursor: pointer;
+                user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+                -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+    .xmas-art[hidden] { display: none; }
+    .flip-card[data-draggable] { cursor: grab; }
+    .flip-card[data-dragging] { cursor: grabbing; }
+    .flip-card:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
+    .flip-card[data-pointer]:focus, .flip-card[data-pointer]:focus-visible { outline: none; }
+    .flip-card__shadow { position: absolute; inset: 12% 9% -5%; border-radius: var(--fc-radius);
+                         background: rgba(0, 0, 0, var(--fc-shadow-o)); filter: blur(22px); pointer-events: none; }
+    .flip-card__rotor { position: absolute; inset: 0; transform-style: preserve-3d; }
+    .flip-card__face { position: absolute; inset: 0; overflow: hidden; border-radius: var(--fc-radius);
+                       backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .flip-card__face img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+    .flip-card__face--back { transform: rotateY(180deg); display: grid; place-items: center; padding: 24px;
+                             background: #0f5c3c; box-shadow: inset 0 0 0 1px rgba(255, 241, 210, .55); }
+    .flip-card__invite { margin: 0; font-family: var(--display); letter-spacing: var(--display-tracking);
+                         font-weight: 500; font-size: clamp(2rem, 9cqw, 4rem); line-height: 1.05; color: #ffe7a3;
+                         text-wrap: balance; }
+    .flip-card__glare { position: absolute; inset: 0; pointer-events: none; opacity: var(--fc-sheen, 0);
+      background: radial-gradient(circle farthest-side at var(--fc-gx, 50%) var(--fc-gy, 50%),
+        rgba(255, 255, 255, var(--fc-glare)) 0%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .76)) 12%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .5)) 26%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .28)) 42%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .12)) 60%,
+        rgba(255, 255, 255, calc(var(--fc-glare) * .04)) 78%,
+        rgba(255, 255, 255, 0) 100%); }
+    /* No motion: the faces cross-fade in place instead of turning. */
+    .flip-card[data-fade] .flip-card__rotor { transform: none !important; }
+    .flip-card[data-fade] .flip-card__face { transform: none; opacity: 0; backface-visibility: visible;
+                                             -webkit-backface-visibility: visible; transition: opacity .2s ease; }
+    .flip-card[data-fade="front"] .flip-card__face--front,
+    .flip-card[data-fade="back"] .flip-card__face--back { opacity: 1; }
+
+    .church-link { color: inherit; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .45); text-underline-offset: .25em; }
+    @media (hover: hover) { .church-link:hover { text-decoration-color: currentColor; } }
+    .church-link:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: 2px; }
+
+    /* Light rays: decorative glow from the top of the page, behind the content */
+    .light-rays { position: absolute; top: 0; left: 0; width: 100%; height: min(78vh, 640px); z-index: 0; pointer-events: none; overflow: hidden; opacity: .6; mix-blend-mode: screen;
+      -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); mask-image: linear-gradient(to bottom, #000 55%, transparent 100%); }
+    .light-rays canvas { pointer-events: none; }
+    /* Particles: decorative overlay above the page, never receives input */
+    .particles-layer { position: fixed; inset: 0; z-index: 900; pointer-events: none; overflow: hidden; }
+    .particles-canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+    /* Glow cursor: full-viewport overlay, never intercepts the mouse */
+    .glow-cursor { position: relative; width: 100%; height: 100%; overflow: hidden; }
+    .glow-cursor--page { position: fixed; inset: 0; z-index: 9999; pointer-events: none; }
+    .glow-cursor__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; user-select: none; }
+
+    footer { position: relative; isolation: isolate; text-align: center; color: #cfc6bd; font-size: .85rem; padding: 40px 0 56px; margin-top: 0; }
+    footer::before { content: ''; position: absolute; top: 0; bottom: 0; left: -100vw; right: -100vw; z-index: -1; background: #000; box-shadow: inset 0 1px 0 rgba(217, 180, 95, .35); }
+
+    /* Phones: tighter spacing, two campus cards per row */
+    @media (max-width: 639px) {
+      .xmas { padding: 32px 0 56px; }
+      .star-d, .star-e { display: none; }
+      .xmas-art { margin-top: 28px; }
+      /* Two campus cards per row leaves a pill about 140px of room, so trim it to fit on one line. */
+      .campuses .campus-link { padding: 14px 8px; }
+      .svc { font-size: .88rem; padding: 5px 10px; }
+      footer { padding: 28px 0 40px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Google Tag Manager. The container id lives in data-gtm-id below: the loader reads it
+       from there, so it is never hardcoded inside the script. The <noscript> fallback under
+       this block has to repeat the id literally (no script runs to build it) - if you change
+       the container, change BOTH. -->
+  <script data-gtm-id="GTM-KCP6G833">
+    (function (d, s) {
+      var self = d.currentScript;
+      var id = self && self.getAttribute('data-gtm-id');
+      if (!id) return;
+
+      window.dataLayer = window.dataLayer || [];
+      // Canonical GTM bootstrap: gtm.start is what the container reads for load timing.
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      // Kept so tag code and later pushes can use the familiar gtag() helper.
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+
+      var tag = d.createElement(s);
+      tag.async = true;
+      tag.src = 'https://www.googletagmanager.com/gtm.js?id=' + encodeURIComponent(id);
+      self.parentNode.insertBefore(tag, self);
+    })(document, 'script');
+  </script>
+  <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-KCP6G833"
+    height="0" width="0" style="display:none;visibility:hidden" title="Google Tag Manager"></iframe></noscript>
+
+  <main>
+    <section class="wrap xmas" id="christmas" aria-labelledby="xmas-title">
+      <div class="deco" aria-hidden="true">
+        <img class="star star-d" src="assets/star.webp" alt="">
+        <img class="star star-e" src="assets/star.webp" alt="">
+      </div>
+      <h1 id="xmas-title" class="xmas-title">
+        <span class="xmas-join">Join us for</span>
+        <img class="xmas-logo" src="assets/christmas-at-futures.webp" alt="Christmas at Futures">
+      </h1>
+      <p class="xmas-when">You&rsquo;re Invited! There&rsquo;s a Family Service Near You!</p>
+      <p class="xmas-sub">Click below for directions</p>
+      <ul class="campuses" id="campuses"></ul>
+      <div class="xmas-art flip-card" role="button" tabindex="0" aria-pressed="false" data-axis="y"
+           aria-label="Christmas card. Flip it over.">
+        <span class="flip-card__shadow" aria-hidden="true"></span>
+        <div class="flip-card__rotor">
+          <div class="flip-card__face flip-card__face--front">
+            <img src="assets/thrill-of-hope.webp" loading="lazy" decoding="async"
+                 alt="A thrill of hope — Christmas at Futures">
+            <span class="flip-card__glare" aria-hidden="true"></span>
+          </div>
+          <div class="flip-card__face flip-card__face--back" aria-hidden="true" inert>
+            <p class="flip-card__invite">You&rsquo;re Invited!</p>
+            <span class="flip-card__glare" aria-hidden="true"></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <img class="star-c" src="assets/star.webp" alt="" aria-hidden="true">
+      &copy; 2026 <a class="church-link" href="https://www.futures.church" target="_blank" rel="noopener">Futures Church</a>. All rights reserved.</div>
+  </footer>
+
+  <script src="campuses.js"></script>
+  <script>
+    (function () {
+      // The campus list and service times live in campuses.js, shared with the other page.
+      var DATA = window.CHRISTMAS || { services: {}, campuses: [] };
+      var SERVICES = DATA.services;
+      var CAMPUSES = DATA.campuses;
+      var IG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>';
+
+      // The artwork is hidden until assets/thrill-of-hope.webp exists, so a missing
+      // file shows nothing rather than a broken frame.
+      var art = document.querySelector('.xmas-art');
+      var artImg = art && art.querySelector('img');
+      if (artImg) {
+        var hideArt = function () { art.hidden = true; };
+        artImg.addEventListener('error', hideArt);
+        if (artImg.complete && !artImg.naturalWidth) hideArt();
+      }
+
+      // Flip card. Click, tap, Enter/Space or drag sideways turns it over; springs
+      // carry the turn, the hover tilt, the lift and the glare, and a fling keeps
+      // its direction. Reduced motion cross-fades the faces instead.
+      (function () {
+        if (!art || !art.classList.contains('flip-card')) return;
+        var rotor = art.querySelector('.flip-card__rotor');
+        var shadow = art.querySelector('.flip-card__shadow');
+        var faces = {
+          front: art.querySelector('.flip-card__face--front'),
+          back: art.querySelector('.flip-card__face--back')
+        };
+        var motionOff = window.matchMedia('(prefers-reduced-motion: reduce)');
+        var SLOP = { fine: 4, coarse: 8 };
+        var TILT = { k: 240, c: 24, m: 0.6 };
+        var LIFT = { k: 320, c: 26, m: 1 };
+        var SPIN = { k: 170, c: 20, m: 1 };
+        var FLING = 0.16, HISTORY_MS = 90, TILT_MAX = 12, HOVER_SCALE = 1.03, PERSPECTIVE = 1100;
+
+        var turn = val(0), tiltX = val(0), tiltY = val(0), lift = val(1), sheen = val(0);
+        var gx = 50, gy = 50, target = 0, shown = false, grip = null, frame = 0, last = 0;
+
+        function val(v) { return { p: v, v: 0, t: v, k: SPIN.k, c: SPIN.c, m: SPIN.m }; }
+        function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+        function snap(deg) { return Math.round(deg / 180) * 180; }
+        function isBack(deg) { return Math.abs(Math.round(deg / 180)) % 2 === 1; }
+        function reduced() { return motionOff.matches; }
+
+        function step(s, dt) {
+          var a = (-s.k * (s.p - s.t) - s.c * s.v) / s.m;
+          s.v += a * dt;
+          s.p += s.v * dt;
+          if (Math.abs(s.p - s.t) < 0.01 && Math.abs(s.v) < 0.05) { s.p = s.t; s.v = 0; return true; }
+          return false;
+        }
+        function paint() {
+          rotor.style.transform = 'perspective(' + PERSPECTIVE + 'px) scale(' + lift.p +
+            ') rotateX(' + tiltX.p + 'deg) rotateY(' + (turn.p + tiltY.p) + 'deg)';
+          rotor.style.setProperty('--fc-gx', gx + '%');
+          rotor.style.setProperty('--fc-gy', gy + '%');
+          rotor.style.setProperty('--fc-sheen', String(sheen.p));
+          if (shadow) {
+            var f = Math.abs(Math.cos(turn.p * Math.PI / 180));
+            shadow.style.transform = 'scaleX(' + (0.08 + 0.92 * f) + ')';
+            shadow.style.opacity = String(0.1 + 0.9 * f * f);
+          }
+        }
+        function tick(now) {
+          var dt = Math.min((now - last) / 1000, 1 / 30);
+          last = now;
+          var done = [turn, tiltX, tiltY, lift, sheen].map(function (s) { return step(s, dt); });
+          paint();
+          frame = (grip || done.indexOf(false) !== -1) ? requestAnimationFrame(tick) : 0;
+        }
+        function run() { if (!frame && !reduced()) { last = performance.now(); frame = requestAnimationFrame(tick); } }
+        function spring(s, cfg) { s.k = cfg.k; s.c = cfg.c; s.m = cfg.m; }
+        spring(tiltX, TILT); spring(tiltY, TILT); spring(lift, LIFT); spring(sheen, LIFT);
+
+        function show(next) {
+          if (next === shown) return;
+          shown = next;
+          art.setAttribute('aria-pressed', String(next));
+          [['front', next], ['back', !next]].forEach(function (pair) {
+            var face = faces[pair[0]];
+            if (!face) return;
+            face.setAttribute('aria-hidden', String(pair[1]));
+            if (pair[1]) face.setAttribute('inert', ''); else face.removeAttribute('inert');
+          });
+          if (reduced()) art.setAttribute('data-fade', next ? 'back' : 'front');
+        }
+        function settle(to, velocity) {
+          target = to;
+          if (reduced()) { turn.p = turn.t = to; turn.v = 0; } else { turn.t = to; turn.v = velocity || 0; run(); }
+          show(isBack(to));
+        }
+        function flip() { var base = snap(turn.p); settle(isBack(base) ? base - 180 : base + 180, 0); }
+        function rest() { tiltX.t = 0; tiltY.t = 0; sheen.t = 0; lift.t = 1; run(); }
+
+        art.addEventListener('pointerdown', function (e) {
+          if (e.button !== 0 || grip) return;
+          try { art.setPointerCapture(e.pointerId); } catch (err) {}
+          grip = {
+            id: e.pointerId, x: e.clientX, y: e.clientY, base: turn.p, moved: false,
+            slop: e.pointerType === 'touch' ? SLOP.coarse : SLOP.fine, hist: []
+          };
+          turn.v = 0;
+          art.setAttribute('data-pointer', '');
+          if (!reduced()) { lift.t = HOVER_SCALE; run(); }
+        });
+        art.addEventListener('pointermove', function (e) {
+          if (grip && grip.id === e.pointerId) {
+            var d = e.clientX - grip.x;
+            if (!grip.moved) {
+              if (Math.abs(d) < grip.slop || reduced()) return;
+              grip.moved = true;
+              art.setAttribute('data-dragging', '');
+              tiltX.t = tiltX.p = 0; tiltY.t = tiltY.p = 0; sheen.t = 0;
+            }
+            var deg = grip.base + (d / art.getBoundingClientRect().width) * 180;
+            turn.p = turn.t = deg; turn.v = 0;
+            var now = performance.now();
+            grip.hist.push({ t: now, v: deg });
+            while (grip.hist.length > 2 && now - grip.hist[0].t > HISTORY_MS) grip.hist.shift();
+            paint();
+            return;
+          }
+          if (reduced() || e.pointerType === 'touch') return;
+          var r = art.getBoundingClientRect();
+          var px = clamp((e.clientX - r.left) / r.width, 0, 1);
+          var py = clamp((e.clientY - r.top) / r.height, 0, 1);
+          tiltX.t = (0.5 - py) * 2 * TILT_MAX;
+          tiltY.t = (px - 0.5) * 2 * TILT_MAX;
+          gx = px * 100; gy = py * 100;
+          sheen.t = 1;
+          run();
+        });
+        function release(e, cancelled) {
+          var g = grip;
+          if (!g || g.id !== e.pointerId) return;
+          grip = null;
+          art.removeAttribute('data-dragging');
+          try { if (art.hasPointerCapture(e.pointerId)) art.releasePointerCapture(e.pointerId); } catch (err) {}
+          if (e.pointerType === 'touch' || !art.matches(':hover')) rest();
+          if (!g.moved) {
+            if (!cancelled) flip(); else settle(target, 0);
+            return;
+          }
+          var here = turn.p, velocity = 0;
+          var a = g.hist[0], b = g.hist[g.hist.length - 1];
+          if (!cancelled && a && b && b.t > a.t && performance.now() - b.t < 60)
+            velocity = ((b.v - a.v) / (b.t - a.t)) * 1000;
+          var to = cancelled ? snap(g.base)
+            : clamp(snap(here + velocity * FLING), snap(here) - 180, snap(here) + 180);
+          settle(to, velocity);
+        }
+        art.addEventListener('pointerup', function (e) { release(e, false); });
+        art.addEventListener('pointercancel', function (e) { release(e, true); });
+        art.addEventListener('lostpointercapture', function (e) { release(e, true); });
+        art.addEventListener('pointerenter', function (e) {
+          if (!reduced() && e.pointerType !== 'touch') { lift.t = HOVER_SCALE; run(); }
+        });
+        art.addEventListener('pointerleave', function () { if (!grip) rest(); });
+        art.addEventListener('keydown', function (e) {
+          art.removeAttribute('data-pointer');
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          e.preventDefault();
+          if (!e.repeat) flip();
+        });
+        art.addEventListener('dragstart', function (e) { e.preventDefault(); });
+
+        function applyMotionMode() {
+          if (reduced()) {
+            if (frame) { cancelAnimationFrame(frame); frame = 0; }
+            art.removeAttribute('data-draggable');
+            art.setAttribute('data-fade', shown ? 'back' : 'front');
+          } else {
+            art.removeAttribute('data-fade');
+            art.setAttribute('data-draggable', '');
+            paint();
+          }
+        }
+        if (motionOff.addEventListener) motionOff.addEventListener('change', applyMotionMode);
+        applyMotionMode();
+      })();
+
+      var ul = document.getElementById('campuses');
+      CAMPUSES.forEach(function (c) {
+        var li = document.createElement('li');
+        var info = document.createElement('span');
+        info.className = 'campus-info';
+        var name = document.createElement('strong');
+        name.textContent = c.name;
+        info.appendChild(name);
+        var s = SERVICES[c.service];
+        var pill = document.createElement('span');
+        pill.className = 'svc ' + (s ? s.cls : 'svc-tba');
+        if (s) {
+          var dayLine = document.createElement('span');
+          dayLine.className = 'svc-date';
+          dayLine.textContent = s.date;
+          var timeLine = document.createElement('span');
+          timeLine.className = 'svc-time';
+          timeLine.textContent = c.time;
+          pill.appendChild(dayLine);
+          pill.appendChild(timeLine);
+        } else {
+          pill.textContent = 'Service time TBA';
+        }
+        info.appendChild(pill);
+        var spoken = s ? s.spoken + c.time : 'Christmas service time to be announced';
+        var link = document.createElement('a');
+        link.className = 'campus-link';
+        link.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.maps || ('Futures Church ' + c.name));
+        link.target = '_blank'; link.rel = 'noopener';
+        link.setAttribute('aria-label', c.name + ' campus. ' + spoken + '. Get directions in Google Maps');
+        link.appendChild(info);
+        li.appendChild(link);
+        if (c.instagram) {
+          var a = document.createElement('a');
+          a.className = 'ig';
+          a.href = c.instagram; a.target = '_blank'; a.rel = 'noopener';
+          a.setAttribute('aria-label', c.name + ' on Instagram');
+          a.innerHTML = IG;
+          li.appendChild(a);
+        }
+        ul.appendChild(li);
+      });
+    })();
+  </script>
+
+  <script>
+    // Decorations are not worth blocking the page for. Fetch and start each one once
+    // the page has loaded and the browser is idle, so the content gets the network
+    // and the main thread first.
+    window.whenIdle = function (src, init) {
+      var go = function () {
+        var s = document.createElement('script');
+        s.src = src; s.async = true; s.onload = init;
+        document.head.appendChild(s);
+      };
+      // The timeout matters: an idle callback with no deadline never runs while the
+      // tab is in the background, so the decorations would never arrive.
+      var queue = function () {
+        if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+      };
+      if (document.readyState === 'complete') queue(); else window.addEventListener('load', queue);
+    };
+  </script>
+  <script>
+    whenIdle('assets/light-rays.js', function () {
+      if (!window.LightRays) return;
+      var box = document.createElement('div');
+      box.className = 'light-rays';
+      box.setAttribute('aria-hidden', 'true');
+      document.body.insertBefore(box, document.body.firstChild);
+      window.LightRays(box, {
+        raysOrigin: 'top-center',
+        raysColor: '#ffe08a',
+        raysSpeed: 0.8,
+        lightSpread: 0.7,
+        rayLength: 2.2,
+        pulsating: false,
+        fadeDistance: 1,
+        saturation: 1,
+        noiseAmount: 0,
+        distortion: 0.04
+      });
+    });
+  </script>
+  <script>
+    whenIdle('assets/particles.js', function () {
+      if (!window.Particles) return;
+      var layer = document.createElement('div');
+      layer.className = 'particles-layer';
+      layer.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(layer);
+      var small = window.matchMedia('(max-width: 639px)').matches;
+      window.Particles(layer, {
+        particleCount: small ? 90 : 170,
+        particleSpread: 10,
+        speed: 0.08,
+        particleColors: ['#ffdb6b', '#f0d795', '#fff6cf'],
+        particleBaseSize: small ? 70 : 90,
+        sizeRandomness: 1,
+        cameraDistance: 20,
+        shape: 'circle',
+        glow: 0.7,
+        twinkle: 0.5,
+        depthOfField: 0.3,
+        drift: 'down',
+        driftSpeed: 0.5,
+        opacity: 0.85
+      });
+    });
+  </script>
+  <script>
+    // Phones have no fine pointer, so they never download this at all.
+    if (window.matchMedia('(pointer: fine)').matches) whenIdle('assets/glow-cursor.js', function () {
+      if (!window.GlowCursor) return;
+      var host = document.createElement('div');
+      host.className = 'glow-cursor glow-cursor--page';
+      document.body.appendChild(host);
+      window.GlowCursor(host, {
+        color: '#ffdb6b',
+        intensity: 1.3,
+        trailWidth: 7.5,
+        linger: 0.7,
+        glow: 1.45,
+        clickBurst: false,
+        theme: 'dark'
+      });
+    });
+  </script>
+</body>
+</html>
