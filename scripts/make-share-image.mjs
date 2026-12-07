@@ -6,6 +6,7 @@ import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 
 // Playwright is installed globally in this environment, not in the repo (there is no
 // package.json). createRequire finds it the way a CommonJS require() would.
@@ -27,6 +28,18 @@ await page.goto('file://' + src, { waitUntil: 'networkidle' });
 await page.evaluate(() => document.fonts.ready);
 const serif = await page.evaluate(() => document.fonts.check('500 46px "Libre Caslon Condensed"'));
 if (!serif) throw new Error('Libre Caslon Condensed did not load - the image would use a fallback serif. Check network access to fonts.googleapis.com.');
-await page.screenshot({ path: out, type: 'jpeg', quality: 88 });
+// Shot at 2x and scaled back down to exactly 1200x630: supersampling keeps the serif
+// crisp, and the file then matches the og:image:width/height the page declares. It also
+// stays under the 2048px-a-side limit that some preview surfaces impose.
+const shot = await page.screenshot({ type: 'png' });
 await browser.close();
-console.log('wrote', path.relative(process.cwd(), out), (fs.statSync(out).size / 1024).toFixed(0) + ' KB');
+await sharpen(shot, out);
+console.log('wrote', path.relative(process.cwd(), out), '1200x630,', (fs.statSync(out).size / 1024).toFixed(0) + ' KB');
+
+// ImageMagick does the downscale; it is already on the machine and needs no package.
+function sharpen(png, dest) {
+  const tmp = dest + '.png';
+  fs.writeFileSync(tmp, png);
+  execFileSync('convert', [tmp, '-resize', '1200x630!', '-quality', '88', dest]);
+  fs.unlinkSync(tmp);
+}
