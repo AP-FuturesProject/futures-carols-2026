@@ -10,6 +10,7 @@
   <link rel="canonical" href="/christmas">
   <!-- The Christmas lockup is the first thing on the page: start fetching it before the CSS parses. -->
   <link rel="preload" as="image" href="assets/christmas-at-futures.webp">
+  <link rel="preload" as="script" href="campuses.js">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -213,30 +214,13 @@
       &copy; 2026 <a class="church-link" href="https://www.futures.church" target="_blank" rel="noopener">Futures Church</a>. All rights reserved.</div>
   </footer>
 
+  <script src="campuses.js"></script>
   <script>
     (function () {
-      // Keep this list in step with the same list in index.html.
-      // maps = what Google Maps searches for. Swap in a full street address if a campus is hard to find.
-      // Add each campus's Instagram link as instagram: 'https://www.instagram.com/handle/'. A campus with no link shows no icon.
-      // Each campus runs ONE service, either Christmas Eve or Christmas Day — never both.
-      // service = 'eve' or 'day' with the time. Leave both off and the card shows a TBA pill,
-      // because until a campus reports a time we do not know which of the two days it is running.
-      var SERVICES = {
-        eve: { cls: 'svc-eve', date: 'Thu 24 Dec', spoken: 'Christmas Eve, Thursday 24 December, ' },
-        day: { cls: 'svc-day', date: 'Fri 25 Dec', spoken: 'Christmas Day, Friday 25 December, ' }
-      };
-      // Cards render in this order, so the Christmas Eve campuses are listed first.
-      // If a campus switches to an Eve service, move it up here too.
-      var CAMPUSES = [
-        { name: 'Mount Barker', service: 'eve', time: '7:00pm', maps: 'Futures Church Mount Barker SA' },
-        { name: 'Copper Coast', service: 'eve', time: '6:00pm', maps: 'Futures Church Kadina SA' },
-        { name: 'Paradise', service: 'day', time: '9:00am', maps: 'Futures Church, 57 Darley Road, Paradise SA' },
-        { name: 'Adelaide City', service: 'day', time: '9:00am', maps: 'Futures Church, 113 Currie Street, Adelaide SA' },
-        { name: 'Salisbury', service: 'day', time: '9:00am', maps: 'Futures Church Salisbury SA' },
-        { name: 'Clare Valley', service: 'day', time: '9:00am', maps: 'Futures Church, Stradbrooke Road, Stanley Flat SA 5453' },
-        { name: 'Victor Harbor', service: 'day', time: '9:00am', maps: 'Futures Church Victor Harbor SA' },
-        { name: 'South (Old Reynella)', service: 'day', time: '9:00am', maps: 'Futures Church Old Reynella SA' }
-      ];
+      // The campus list and service times live in campuses.js, shared with the other page.
+      var DATA = window.CHRISTMAS || { services: {}, campuses: [] };
+      var SERVICES = DATA.services;
+      var CAMPUSES = DATA.campuses;
       var IG = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r=".8" fill="currentColor"/></svg>';
 
       // The artwork is hidden until assets/thrill-of-hope.webp exists, so a missing
