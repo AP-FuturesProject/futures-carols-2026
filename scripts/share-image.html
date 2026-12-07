@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<!-- Source for assets/christmas-share.jpg, the link-preview image for /christmas.
+     Rendered at 1200x630 by scripts/make-share-image.mjs. Edit here, then re-run:
+       node scripts/make-share-image.mjs
+     1200x630 is the size Facebook, Instagram, WhatsApp, LinkedIn and X all read. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Condensed:wght@500&family=Inter:wght@500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; }
+    body { width: 1200px; height: 630px; overflow: hidden;
+           background: linear-gradient(170deg, #1f7d54 0%, #1c724c 45%, #114d32 100%);
+           font-family: 'Inter', system-ui, sans-serif; color: #fff1d2; }
+    .frame { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+             align-items: center; justify-content: center; text-align: center; padding: 48px 72px; }
+    /* A soft glow behind the lockup, the same warmth the page gets from its light rays */
+    .frame::before { content: ''; position: absolute; left: 50%; top: -20%; width: 900px; height: 700px;
+                     transform: translateX(-50%); background: radial-gradient(closest-side, rgba(255,224,138,.22), transparent 70%); }
+    .frame > :not(.star) { position: relative; }
+    .star { position: absolute; opacity: .45; filter: drop-shadow(0 0 18px rgba(255,214,120,.45)); }
+    .star-a { width: 150px; left: -18px; top: 40px; transform: rotate(-14deg); }
+    .star-b { width: 104px; right: 36px; bottom: 54px; transform: rotate(16deg); }
+    .join { font-family: 'Libre Caslon Condensed', Georgia, serif; letter-spacing: -0.04em;
+            font-size: 46px; line-height: 1; margin-bottom: 20px; }
+    .lockup { width: 880px; height: auto; filter: drop-shadow(0 0 22px rgba(255,250,120,.28)); }
+    .invite { font-family: 'Libre Caslon Condensed', Georgia, serif; letter-spacing: -0.04em;
+              font-size: 52px; line-height: 1.15; color: #ffe7a3; margin-top: 30px; max-width: 22ch; }
+    .sub { margin-top: 30px; font-size: 22px; font-weight: 500; letter-spacing: .24em;
+           text-transform: uppercase; color: #fff1d2; opacity: .9; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <img class="star star-a" src="../assets/star.webp" alt="">
+    <img class="star star-b" src="../assets/star.webp" alt="">
+    <p class="join">Join us for</p>
+    <img class="lockup" src="../assets/christmas-at-futures.webp" alt="Christmas at Futures">
+    <p class="invite">You&rsquo;re Invited! There&rsquo;s a Family Service Near You!</p>
+    <p class="sub">Christmas Eve &amp; Christmas Day &middot; Futures Church</p>
+  </div>
+</body>
+</html>
