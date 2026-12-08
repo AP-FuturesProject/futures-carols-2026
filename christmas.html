@@ -22,8 +22,8 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Join us for Christmas at Futures. You&#39;re invited — there&#39;s a family service near you.">
   <meta name="twitter:card" content="summary_large_image">
-  <!-- The Christmas lockup is the first thing on the page: start fetching it before the CSS parses. -->
-  <link rel="preload" as="image" href="assets/christmas-at-futures.webp">
+  <!-- The card is the first thing on the page: start fetching it before the CSS parses. -->
+  <link rel="preload" as="image" href="assets/thrill-of-hope.webp">
   <link rel="preload" as="script" href="campuses.js">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -101,7 +101,7 @@
     /* Flip card: the artwork on the front, the invitation on the back. Keeps the
        artwork's 3:2 shape at every width rather than a fixed pixel height. */
     .xmas-art { --fc-radius: 14px; --fc-glare: .22; --fc-shadow-o: .45;
-                position: relative; display: block; width: min(100%, 560px); margin: 40px auto 0;
+                position: relative; display: block; width: min(100%, 560px); margin: 0 auto 40px;
                 aspect-ratio: 3 / 2; container-type: inline-size; border-radius: var(--fc-radius); outline: none; cursor: pointer;
                 user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
                 -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
@@ -160,7 +160,7 @@
     @media (max-width: 639px) {
       .xmas { padding: 32px 0 56px; }
       .star-d, .star-e { display: none; }
-      .xmas-art { margin-top: 28px; }
+      .xmas-art { margin-bottom: 28px; }
       /* Two campus cards per row leaves a pill about 140px of room, so trim it to fit on one line. */
       .campuses .campus-link { padding: 14px 8px; }
       .svc { font-size: .88rem; padding: 5px 10px; }
@@ -201,19 +201,12 @@
         <img class="star star-d" src="assets/star.webp" alt="">
         <img class="star star-e" src="assets/star.webp" alt="">
       </div>
-      <h1 id="xmas-title" class="xmas-title">
-        <span class="xmas-join">Join us for</span>
-        <img class="xmas-logo" src="assets/christmas-at-futures.webp" alt="Christmas at Futures">
-      </h1>
-      <p class="xmas-when">You&rsquo;re Invited! There&rsquo;s a Family Service Near You!</p>
-      <p class="xmas-sub">Click below for directions</p>
-      <ul class="campuses" id="campuses"></ul>
       <div class="xmas-art flip-card" role="button" tabindex="0" aria-pressed="false" data-axis="y"
            aria-label="Christmas card. Flip it over.">
         <span class="flip-card__shadow" aria-hidden="true"></span>
         <div class="flip-card__rotor">
           <div class="flip-card__face flip-card__face--front">
-            <img src="assets/thrill-of-hope.webp" loading="lazy" decoding="async"
+            <img src="assets/thrill-of-hope.webp" decoding="async" fetchpriority="high"
                  alt="A thrill of hope — Christmas at Futures">
             <span class="flip-card__glare" aria-hidden="true"></span>
           </div>
@@ -223,6 +216,13 @@
           </div>
         </div>
       </div>
+      <h1 id="xmas-title" class="xmas-title">
+        <span class="xmas-join">Join us for</span>
+        <img class="xmas-logo" src="assets/christmas-at-futures.webp" alt="Christmas at Futures">
+      </h1>
+      <p class="xmas-when">You&rsquo;re Invited! There&rsquo;s a Family Service Near You!</p>
+      <p class="xmas-sub">Click below for directions</p>
+      <ul class="campuses" id="campuses"></ul>
     </section>
   </main>
 
