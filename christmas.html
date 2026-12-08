@@ -74,9 +74,37 @@
     /* Capped at 730px rather than 520. On a phone the wrap is already the limit, so this
        only grows the lockup once there is room for it. */
     .xmas-logo { width: min(100%, 730px); height: auto; filter: drop-shadow(0 0 14px rgba(255, 250, 120, .25)); }
-    .xmas-when { margin: 0 auto 24px; max-width: 34ch; text-wrap: balance; font-family: var(--display); letter-spacing: var(--display-tracking); font-size: clamp(1.2rem, 3.6vw, 1.6rem); line-height: 1.25; color: #ffe7a3; }
-    .xmas-sub { margin: -14px 0 24px; font-family: 'Inter', system-ui, sans-serif; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--on-bg); }
+    .xmas-when { margin: 0 auto 18px; max-width: 34ch; text-wrap: balance; font-family: var(--display); letter-spacing: var(--display-tracking); font-size: clamp(1.2rem, 3.6vw, 1.6rem); line-height: 1.25; color: #ffe7a3; }
+    .xmas-sub { margin: 0 0 24px; font-family: 'Inter', system-ui, sans-serif; font-size: .8rem; letter-spacing: .22em; text-transform: uppercase; color: var(--on-bg); }
 
+    /* Photo strip: a full-bleed band that scrolls sideways on its own. Every frame is the
+       same height with its width left to the picture, so portrait and landscape shots keep
+       their own shape and nothing is cropped. Nothing in it is clickable. */
+    .gallery { --gap: 14px; --h: clamp(200px, 30vw, 340px);
+               position: relative; left: 50%; width: 100vw; transform: translateX(-50%);
+               margin: 0 0 26px; overflow: hidden;
+               -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+               mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
+    .gallery__track { display: flex; gap: var(--gap); width: max-content;
+                      animation: gallery-scroll 90s linear infinite; }
+    .gallery__set { display: flex; gap: var(--gap); }
+    /* The track holds the same run of photos twice. One set plus one gap is half the track
+       plus half a gap, so that is exactly how far it travels before it repeats. */
+    @keyframes gallery-scroll {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(calc(-50% - var(--gap) / 2), 0, 0); }
+    }
+    .gallery__item { flex: none; margin: 0; }
+    .gallery__item img { display: block; height: var(--h); width: auto; border-radius: 12px;
+                         box-shadow: 0 10px 30px rgba(0, 0, 0, .3); -webkit-user-drag: none;
+                         user-select: none; -webkit-user-select: none; }
+    /* No motion: it stops moving and becomes a strip the visitor pushes along instead. */
+    @media (prefers-reduced-motion: reduce) {
+      .gallery { overflow-x: auto; scroll-snap-type: x mandatory; -webkit-mask-image: none; mask-image: none; }
+      .gallery__track { animation: none; }
+      .gallery__set--clone { display: none; }
+      .gallery__item { scroll-snap-align: center; }
+    }
     .campus-info { display: flex; flex-direction: column; align-items: center; gap: 4px; line-height: 1.3; }
     .campus-info strong { font-weight: 600; margin-bottom: 3px; }
     /* Service pills. The darkened backdrop is doing real work: it is what keeps the Christmas Eve
@@ -221,6 +249,76 @@
         <img class="xmas-logo" src="assets/christmas-at-futures.webp" alt="Christmas at Futures">
       </h1>
       <p class="xmas-when">You&rsquo;re Invited! There&rsquo;s a Family Service Near You!</p>
+      <div class="gallery" role="group" aria-label="Photos from Christmas at Futures last year">
+        <!-- The run of photos appears twice so the loop has no seam. The second copy is
+             hidden from screen readers: it is the same pictures over again. -->
+        <div class="gallery__track">
+        <div class="gallery__set">
+        <figure class="gallery__item"><img src="assets/gallery/01.jpg" alt="Two women smiling on the street outside, holding an “it’s great to see you” sign"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/02.jpg" alt="A worship leader singing with one hand raised"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/03.jpg" alt="The congregation worshipping together, hands raised"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/04.jpg" alt="People greeting each other in the foyer under the welcome to church sign"
+             width="2000" height="1333" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/05.jpg" alt="A mum holding her young son, Christmas lights behind them"
+             width="1170" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/06.jpg" alt="Children in the nativity carrying gold stars"
+             width="901" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/07.jpg" alt="A couple with their baby at the Christmas photo spot"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/08.jpg" alt="A worship leader singing beside a lit Christmas tree"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/09.jpg" alt="Two women chatting by the Christmas tree"
+             width="799" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/10.jpg" alt="A man with both hands raised in worship"
+             width="2000" height="1333" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/11.jpg" alt="Three friends at the Christmas photo spot"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/12.jpg" alt="A busy foyer under Christmas garlands"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/13.jpg" alt="A girl reading the Christmas story aloud"
+             width="681" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/14.jpg" alt="A single hand raised in worship"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/15.jpg" alt="Singers on stage with the congregation in front"
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        </div>
+        <div class="gallery__set gallery__set--clone" aria-hidden="true">
+        <figure class="gallery__item"><img src="assets/gallery/01.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/02.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/03.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/04.jpg" alt=""
+             width="2000" height="1333" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/05.jpg" alt=""
+             width="1170" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/06.jpg" alt=""
+             width="901" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/07.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/08.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/09.jpg" alt=""
+             width="799" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/10.jpg" alt=""
+             width="2000" height="1333" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/11.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/12.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/13.jpg" alt=""
+             width="681" height="1200" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/14.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        <figure class="gallery__item"><img src="assets/gallery/15.jpg" alt=""
+             width="1333" height="2000" loading="lazy" decoding="async"></figure>
+        </div>
+        </div>
+      </div>
       <p class="xmas-sub">Click below for directions</p>
       <ul class="campuses" id="campuses"></ul>
     </section>
@@ -460,6 +558,42 @@
     })();
   </script>
 
+  <script>
+    // Hovering the photo strip speeds it up. This drives the animation's playbackRate
+    // rather than swapping in a shorter animation-duration: a duration change re-reads
+    // progress from elapsed time, so the strip jumps the moment the pointer arrives and
+    // again when it leaves. The rate just changes how fast it travels from where it is.
+    // It eases in over a few frames so the change of pace is not a jolt.
+    (function () {
+      var band = document.querySelector('.gallery');
+      if (!band || !window.matchMedia('(hover: hover)').matches) return;
+      var FAST = 3, REST = 1, STEP = 0.14;
+      var anims = [], target = REST, frame = 0;
+
+      function ease() {
+        frame = 0;
+        var moving = false;
+        anims.forEach(function (a) {
+          if (Math.abs(a.playbackRate - target) < 0.02) { a.playbackRate = target; return; }
+          a.playbackRate += (target - a.playbackRate) * STEP;
+          moving = true;
+        });
+        if (moving) frame = requestAnimationFrame(ease);
+      }
+      function go(rate) {
+        // Looked up on first hover, not at load: the animation has to be running before
+        // getAnimations can hand it over. Reduced motion has none, so this stays empty
+        // and the whole thing quietly does nothing.
+        if (!anims.length && band.querySelector('.gallery__track').getAnimations) {
+          anims = band.querySelector('.gallery__track').getAnimations();
+        }
+        target = rate;
+        if (anims.length && !frame) frame = requestAnimationFrame(ease);
+      }
+      band.addEventListener('pointerenter', function (e) { if (e.pointerType !== 'touch') go(FAST); });
+      band.addEventListener('pointerleave', function () { go(REST); });
+    })();
+  </script>
   <script>
     // Decorations are not worth blocking the page for. Fetch and start each one once
     // the page has loaded and the browser is idle, so the content gets the network
