@@ -289,6 +289,30 @@
     @media (prefers-reduced-motion: reduce) { .bubble { animation: none; } }
 
     .picker button { touch-action: manipulation; min-height: 48px; -webkit-tap-highlight-color: transparent; }
+    /* Past and still-to-come locations. Worked out from the dates in LOCATIONS when the page
+       loads, so a carols night turns itself off the morning after it runs - nothing to edit. */
+    .picker button.past {
+      cursor: default; opacity: .6;
+      border-style: dashed; border-color: var(--line); color: var(--muted);
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    @media (hover: hover) { .picker button.past:hover { background: transparent; transform: none; } }
+    .picker button.upcoming {
+      background: linear-gradient(180deg, var(--gold-light), var(--gold)); color: #1a1405;
+      border-color: var(--gold-light); font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      animation: halo 3.2s ease-in-out infinite;
+    }
+    @media (hover: hover) { .picker button.upcoming:hover { background: linear-gradient(180deg, #fff3c8, var(--gold-light)); } }
+    @media (prefers-reduced-motion: reduce) { .picker button.upcoming { animation: none; } }
+    .picker button.upcoming[aria-expanded="true"] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px #fff, 0 0 28px rgba(255, 214, 120, .5); }
+    /* Heading that splits the finished nights off from the ones still to come */
+    .picker li.picker-break { flex: 0 0 100%; display: flex; justify-content: center; margin: 20px 0 2px; }
+    .picker li.picker-break span { font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); opacity: .75; }
+    /* The little status pill inside a picker button */
+    .pick-tag { flex: none; font-size: .6rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 600; padding: 3px 8px; border-radius: 999px; }
+    .picker button.past .pick-tag { border: 1px solid var(--line); color: var(--muted); }
+    .picker button.upcoming .pick-tag, .picker li.featured button .pick-tag { background: rgba(26, 20, 5, .14); color: #1a1405; }
     .panels { margin-top: 28px; }
     .panel { scroll-margin-top: 12px; }
     .panel {
@@ -356,6 +380,8 @@
     .btn.soon { background: transparent; color: var(--muted); border: 1px dashed var(--line); font-weight: 500; font-style: italic; cursor: default; }
     /* A session that has reached capacity: dimmed row, badge beside the time, and a dead "Sold out" button. */
     .btn.sold { background: transparent; color: var(--muted); border: 1px solid var(--line); font-weight: 500; cursor: default; }
+    /* The night has been and gone: the booking link is replaced by this dead pill. */
+    .btn.over { background: transparent; color: var(--muted); border: 1px dashed var(--line); font-weight: 500; font-style: italic; cursor: default; }
     /* A slow gold halo on the one action that matters. Paused on hover so it is calm while being clicked. */
     .btn.pulse { animation: ticket-pulse 3.2s ease-in-out infinite; }
     @keyframes ticket-pulse { 0% { box-shadow: 0 0 0 0 rgba(217, 180, 95, .5); } 70% { box-shadow: 0 0 0 16px rgba(217, 180, 95, 0); } 100% { box-shadow: 0 0 0 0 rgba(217, 180, 95, 0); } }
@@ -415,7 +441,12 @@
       .picker li { display: flex; }
       /* The featured button goes full width here, so the bubbles tuck above and below
          its corners instead of flanking it. The margins are the room they sit in. */
-      .picker li.featured { grid-column: 1 / -1; }
+      .picker li.featured, .picker li.picker-break { grid-column: 1 / -1; }
+      /* Two to a row here, so the status pill sits under the name instead of beside it. */
+      .picker button.past, .picker button.upcoming { flex-direction: column; gap: 5px; padding: 10px 8px; }
+      .pick-tag { font-size: .55rem; padding: 2px 7px; }
+      .picker li.picker-break { margin: 16px 0 2px; }
+      .picker li.picker-break span { text-align: center; }
       .featured-wrap { flex: 1; }
       .picker li:last-child:nth-child(even) { grid-column: 1 / -1; }
       .picker button { width: 100%; padding: 12px 10px; line-height: 1.25; font-size: 1rem; }
@@ -493,7 +524,7 @@
     <section class="wrap" id="locations" aria-labelledby="loc-title">
       <div class="deco" aria-hidden="true"><img class="star star-d" src="assets/star.webp" alt=""></div>
       <h2 id="loc-title" class="section-title">Find a Futures Carols Near You!</h2>
-      <p class="section-note">Click a location below for more information</p>
+      <p class="section-note" id="loc-note">Click a location below for more information</p>
 
       <ul class="picker" id="picker"></ul>
 
@@ -556,6 +587,8 @@
   <script>
     (function () {
       var TZ = 'Australia/Adelaide';
+      // How long after a night starts we treat it as finished (no finish times were supplied).
+      var RUNS_FOR_HOURS = 4.5;
 
       // One entry per location. Fill in the rest the same way as Paradise.
       // Times are Adelaide time; Dec is daylight saving (+10:30).
@@ -669,8 +702,23 @@
         }
       ];
 
+      // --- Which carols have run, and which are still to come ---------------
+      // Everything below keys off these two, so the page updates itself as the dates pass.
+      function lastEnds(loc) {
+        return new Date(loc.dates[loc.dates.length - 1].start).getTime() + RUNS_FOR_HOURS * 3600e3;
+      }
+      function isPast(loc) { return !!(loc.dates && loc.dates.length) && Date.now() > lastEnds(loc); }
+      function isOnNow(loc) {
+        return !!(loc.dates && loc.dates.length) && !isPast(loc) &&
+               Date.now() >= new Date(loc.dates[0].start).getTime();
+      }
+      // Finished nights drop to the end of the picker so what is still coming is read first.
+      // (Array sort is stable, so the order within each group is the order written above.)
+      LOCATIONS.sort(function (a, b) { return (isPast(a) ? 1 : 0) - (isPast(b) ? 1 : 0); });
+
       var picker = document.getElementById('picker');
       var panelsEl = document.getElementById('panels');
+      var locNote = document.getElementById('loc-note');
       var timer = null;
 
       // Small line icons (24x24, drawn in the chip's text colour). Add a new key here to use it on any location.
@@ -724,7 +772,7 @@
       function buildCountdown(loc) {
         var first = new Date(loc.dates[0].start).getTime();
         // Event is over after the evening of the last date (assumed ~10pm).
-        var last = new Date(loc.dates[loc.dates.length - 1].start).getTime() + 4.5 * 3600e3;
+        var last = lastEnds(loc);
         var box = el('div', 'countdown-box');
         box.dataset.countdown = '1';
         function tick() {
@@ -892,6 +940,7 @@
       }
 
       function buildPanel(loc) {
+        var past = isPast(loc);
         var p = el('article', 'panel');
         p.id = loc.id; p.hidden = true;
         p.appendChild(el('p', 'sub', 'Futures Carols 2026'));
@@ -956,7 +1005,10 @@
 
         var actions = el('div', 'actions');
         if (loc.tickets) {
-          if (loc.tickets.soldOut) {
+          if (past) {
+            // The night has run: never leave a live booking link pointing at it.
+            actions.appendChild(el('span', 'btn over', 'This event has finished'));
+          } else if (loc.tickets.soldOut) {
             // Every session is full, so this is a span: nothing to click and nothing to focus.
             actions.appendChild(el('span', 'btn sold', 'Sold out'));
           } else if (loc.tickets.url) {
@@ -993,19 +1045,44 @@
       // own, so these point people from those areas at the nearest one.
       var FEATURED_BUBBLES = ['Near Salisbury? Join us here!', 'In Mt Barker? Join us here!'];
 
+      var anyToCome = LOCATIONS.some(function (l) { return !isPast(l); });
+      var brokeOut = false;
       LOCATIONS.forEach(function (loc) {
-        var li = el('li', loc.featured ? 'featured' : null);
-        var b = el('button', null);
-        if (loc.featured) {
+        var past = isPast(loc);
+        // One heading, once, where the finished nights start (they are sorted to the end).
+        if (past && !brokeOut) {
+          brokeOut = true;
+          var hd = el('li', 'picker-break');
+          hd.appendChild(el('span', null, anyToCome
+            ? 'Already happened \u2014 thanks for celebrating with us'
+            : 'Futures Carols 2026 has wrapped up \u2014 thanks for celebrating with us'));
+          picker.appendChild(hd);
+        }
+        // A finished location gives up the featured treatment: it would otherwise lead the page
+        // with a big dead button, and send the bubbles at a night that has already run.
+        var featured = loc.featured && !past;
+        var li = el('li', featured ? 'featured' : null);
+        var b = el('button', past ? 'past' : (featured ? null : 'upcoming'));
+        if (featured) {
           var st = el('img', 'btn-star');
           st.src = 'assets/star.webp'; st.alt = ''; st.setAttribute('aria-hidden', 'true');
           b.appendChild(st);
         }
         b.appendChild(document.createTextNode(loc.name));
+        // The pill says where this one stands. Read out as part of the button's own label.
+        if (loc.dates && loc.dates.length) {
+          b.appendChild(el('span', 'pick-tag', past ? 'Past event' : (isOnNow(loc) ? 'On now' : 'Coming up')));
+        }
         b.type = 'button';
-        b.setAttribute('aria-expanded', 'false');
-        b.setAttribute('aria-controls', loc.id);
-        if (loc.featured) {
+        if (past) {
+          // Nothing left to open, so the button is genuinely disabled rather than just dimmed.
+          b.disabled = true;
+          b.title = 'This event has finished';
+        } else {
+          b.setAttribute('aria-expanded', 'false');
+          b.setAttribute('aria-controls', loc.id);
+        }
+        if (featured) {
           // The bubbles anchor to the button itself, not the row, so they track its width.
           var wrap = el('span', 'featured-wrap');
           wrap.appendChild(b);
@@ -1019,6 +1096,8 @@
         picker.appendChild(li);
         panelsEl.appendChild(buildPanel(loc));
       });
+      // Nothing left to open once every night has run, so drop the instruction to click.
+      if (!anyToCome && locNote) locNote.hidden = true;
 
       // Live ticket numbers. `tickets.json` is rewritten by the update-tickets workflow from
       // Planning Center; when it is missing or stale the panels simply keep what LOCATIONS says.
@@ -1053,6 +1132,8 @@
         document.querySelectorAll('.cal').forEach(function (c) { if (c.close) c.close(); });
         document.querySelectorAll('.panel').forEach(function (p) { p.hidden = p.id !== id; });
         document.querySelectorAll('.picker button').forEach(function (b) {
+          // Finished locations control nothing, so they carry no aria-expanded to keep in step.
+          if (b.disabled) return;
           b.setAttribute('aria-expanded', String(b.getAttribute('aria-controls') === id));
         });
         var cd = id && document.querySelector('#' + id + ' [data-countdown]');
@@ -1061,7 +1142,7 @@
 
       picker.addEventListener('click', function (e) {
         var b = e.target.closest('button');
-        if (!b) return;
+        if (!b || b.disabled) return;
         var id = b.getAttribute('aria-controls');
         var open = b.getAttribute('aria-expanded') === 'true';
         show(open ? null : id);
